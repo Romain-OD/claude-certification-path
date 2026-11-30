@@ -1,6 +1,7 @@
 """Level 2: structured extraction with a forced tool call, a validate-retry loop and batching.
 
-Run it live on one document (needs ANTHROPIC_API_KEY and CLAUDE_MODEL):
+Run it live on one document (needs ANTHROPIC_API_KEY, and a CLAUDE_MODEL that accepts forced tool use;
+some newer models reject it with a 400, see the Level 2 page):
     uv run python -m extraction.extract inv-005
 """
 
