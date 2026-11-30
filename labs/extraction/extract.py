@@ -36,7 +36,14 @@ def build_request(doc_text: str, model: str) -> dict:
     TODO (Level 2): model, max_tokens, SYSTEM_PROMPT, tools=[INVOICE_TOOL],
     tool_choice that FORCES record_invoice, and one user message with the text inside <document> tags.
     """
-    raise NotImplementedError("Level 2: build_request")
+    return {
+        "model": model,
+        "max_tokens": 1024,
+        "system": SYSTEM_PROMPT,
+        "tools": [INVOICE_TOOL],
+        "tool_choice": {"type": "tool", "name": INVOICE_TOOL["name"]},
+        "messages": [{"role": "user", "content": f"<document>\n{doc_text}\n</document>"}],
+    }
 
 
 def extract(client, doc_text: str, model: str, max_attempts: int = 2) -> Invoice:
@@ -47,7 +54,21 @@ def extract(client, doc_text: str, model: str, max_attempts: int = 2) -> Invoice
     tool_result for that tool_use_id with is_error=True and the validation error text, and call again.
     After max_attempts calls, raise ExtractionError.
     """
-    raise NotImplementedError("Level 2: extract")
+    request = build_request(doc_text, model)
+    for _ in range(max_attempts):
+        response = client.messages.create(**request)
+        call = next(block for block in response.content if block.type == "tool_use")
+        try:
+            return Invoice.model_validate(call.input)
+        except ValidationError as error:
+            request["messages"] += [
+                {"role": "assistant", "content": response.content},
+                {"role": "user", "content": [{
+                    "type": "tool_result", "tool_use_id": call.id, "is_error": True,
+                    "content": f"Validation failed. Fix these fields and call record_invoice again.\n{error}",
+                }]},
+            ]
+    raise ExtractionError(f"No valid invoice after {max_attempts} attempts.")
 
 
 def batch_requests(docs: list[dict], model: str) -> list[dict]:
@@ -55,7 +76,7 @@ def batch_requests(docs: list[dict], model: str) -> list[dict]:
 
     TODO (Level 2): one {"custom_id": doc id, "params": build_request(...)} per document.
     """
-    raise NotImplementedError("Level 2: batch_requests")
+    return [{"custom_id": doc["id"], "params": build_request(doc["text"], model)} for doc in docs]
 
 
 def needs_review(inv: Invoice) -> list[str]:
@@ -65,7 +86,16 @@ def needs_review(inv: Invoice) -> list[str]:
     "missing_invoice_number", "non_positive_total", "currency_other_without_code",
     "line_items_mismatch" (line items present and their sum is more than 0.01 away from total).
     """
-    raise NotImplementedError("Level 2: needs_review")
+    reasons = []
+    if inv.invoice_number is None:
+        reasons.append("missing_invoice_number")
+    if inv.total <= 0:
+        reasons.append("non_positive_total")
+    if inv.currency == "other" and not inv.currency_other:
+        reasons.append("currency_other_without_code")
+    if inv.line_items and abs(sum(item.amount for item in inv.line_items) - inv.total) > 0.01:
+        reasons.append("line_items_mismatch")
+    return reasons
 
 
 if __name__ == "__main__":

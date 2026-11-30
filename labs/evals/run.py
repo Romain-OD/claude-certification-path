@@ -55,7 +55,12 @@ def by_segment(results: list[dict]) -> dict[str, float]:
 
     TODO (Level 6). An average over all cases hides the segment that fails.
     """
-    raise NotImplementedError("Level 6: by_segment")
+    correct: Counter = Counter()
+    checked: Counter = Counter()
+    for result in results:
+        correct[result["segment"]] += sum(result["fields"].values())
+        checked[result["segment"]] += len(result["fields"])
+    return {segment: correct[segment] / checked[segment] for segment in checked}
 
 
 def fabricated(results: list[dict]) -> list[tuple[str, str]]:
@@ -63,7 +68,12 @@ def fabricated(results: list[dict]) -> list[tuple[str, str]]:
 
     TODO (Level 6). Failed extractions (got is None) invented nothing: skip them.
     """
-    raise NotImplementedError("Level 6: fabricated")
+    return [
+        (result["id"], field)
+        for result in results if result["got"] is not None
+        for field, want in result["expected"].items()
+        if want is None and result["got"].get(field) is not None
+    ]
 
 
 if __name__ == "__main__":

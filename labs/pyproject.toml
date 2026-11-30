@@ -20,7 +20,7 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-m 'not exercise and not live'"
+addopts = "-m 'not live'"
 markers = [
     "exercise: defines 'done' for a level; red until you finish it",
     "live: calls the real Claude API (needs ANTHROPIC_API_KEY, costs money)",

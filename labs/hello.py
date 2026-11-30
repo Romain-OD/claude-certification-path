@@ -39,7 +39,14 @@ def cost_usd(usage, price: dict, batch: bool = False) -> float:
 
     TODO (Level 1)
     """
-    raise NotImplementedError("Level 1: cost_usd")
+    tokens = {
+        "input": usage.input_tokens,
+        "output": usage.output_tokens,
+        "cache_write": usage.cache_creation_input_tokens or 0,
+        "cache_read": usage.cache_read_input_tokens or 0,
+    }
+    total = sum(count * price[kind] for kind, count in tokens.items()) / 1_000_000
+    return total / 2 if batch else total
 
 
 def main(argv: list[str]) -> None:

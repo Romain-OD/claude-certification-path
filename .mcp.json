@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "support-desk": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "labs", "python", "-m", "support_desk.server"],
+      "env": {
+        "PAYMENTS_DOWN": "${PAYMENTS_DOWN:-0}"
+      }
+    }
+  }
+}

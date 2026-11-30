@@ -47,12 +47,37 @@ REPORT_SCHEMA = {
 }
 
 # TODO (Level 4B): the coordinator's tools. It must be able to delegate, and must not write or run commands.
-COORDINATOR_TOOLS: list[str] = []
+# Subagents draw their tools from this pool, so it also holds what the searchers need.
+COORDINATOR_TOOLS: list[str] = ["Agent", "Read", "Grep", "Glob"]
 
 # TODO (Level 4B): two subagents, "searcher" and "synthesizer". Each value holds AgentDefinition fields:
 # description (when to use it), prompt (its system prompt), tools (the fewest that do the job), model (optional).
 # An empty tools list does not mean "no tools": a subagent with zero tools fails to launch.
-SUBAGENTS: dict[str, dict] = {}
+SUBAGENTS: dict[str, dict] = {
+    "searcher": {
+        "description": "Finds facts in the research notes. Use for every factual sub-question; "
+                       "run one per independent sub-question, in parallel.",
+        "prompt": """You search the markdown notes in the current directory for facts that answer your task.
+Return findings as JSON objects: {claim, value, source, excerpt, published}.
+- claim: a short snake_case key, the same key for the same fact in every file (e.g. trips_2025)
+- excerpt: copied word for word; source: the file name; published: from the front matter
+- Report what each note says, including what it counts. Do not reconcile sources or pick one.
+- If no note answers, say so. Never infer or compute a number.""",
+        "tools": ["Read", "Grep", "Glob"],
+        "model": "haiku",
+    },
+    "synthesizer": {
+        "description": "Turns findings into a report. Use once, after searching, with every finding in the prompt.",
+        "prompt": """You write a short research report from the findings given in your task.
+- Keep the source of every value.
+- When sources disagree, keep every value, say which source gives which, and explain any
+  difference in scope the notes show. Never pick a winner silently.
+- A source that repeats another source is not independent confirmation.
+- List coverage gaps. You may Read a note to check an excerpt; do not search for new facts.""",
+        "tools": ["Read"],
+        "model": "sonnet",
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -70,7 +95,17 @@ def merge_findings(findings: list[Finding]) -> dict[str, dict]:
     Returns {claim: {"values": {value: [sources, sorted]}, "conflict": True if 2+ distinct values}}.
     TODO (Level 4B). Deterministic code does this better than a prompt: it never drops a value.
     """
-    raise NotImplementedError("Level 4B: merge_findings")
+    merged: dict[str, dict] = {}
+    for finding in findings:
+        entry = merged.setdefault(finding.claim, {"values": {}, "conflict": False})
+        sources = entry["values"].setdefault(finding.value, [])
+        if finding.source not in sources:
+            sources.append(finding.source)
+    for entry in merged.values():
+        for sources in entry["values"].values():
+            sources.sort()
+        entry["conflict"] = len(entry["values"]) > 1
+    return merged
 
 
 async def main(question: str = QUESTION) -> None:

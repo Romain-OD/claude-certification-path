@@ -66,10 +66,13 @@ def find_customer(email: str):
 
 @mcp.tool()
 def get_order(order_id: str):
-    """Gets an order."""
-    # Level 3: deliberately weak. The description tells Claude nothing about the id format or the
-    # result, and an unknown id raises, which reaches Claude as a generic error it cannot act on.
-    return next(o for o in store["orders"] if o["id"] == order_id)
+    """Look up one order by id, like 'ORD-1001' (find_customer returns the customer's order_ids).
+    Returns {id, customer_id, status, total, items}; status is shipped, delivered or refunded.
+    Use it to check status or total before a refund. Unknown id gives a validation error."""
+    order = _order(order_id)
+    if order is None:
+        return tool_error("validation", f"Unknown order_id {order_id!r}. Order ids look like 'ORD-1001'.")
+    return order
 
 
 @mcp.tool()
@@ -93,6 +96,17 @@ def issue_refund(order_id: str, amount: float, reason: str):
     store["refunds"].append(refund)
     order["status"] = "refunded"
     return refund
+
+
+@mcp.tool()
+def escalate_to_human(customer_id: str, reason: str, summary: str):
+    """Hand the case to a human agent: policy forbids acting (e.g. a refund above 200.00), or the customer
+    asks for a person. summary must stand on its own: who, which order, what was checked, what is asked,
+    because the human will not see this conversation. Returns {ticket_id, status}; give the customer the ticket_id."""
+    ticket = {"ticket_id": f"ESC-{len(store['escalations']) + 1:03d}", "status": "queued",
+              "customer_id": customer_id, "reason": reason, "summary": summary}
+    store["escalations"].append(ticket)
+    return {"ticket_id": ticket["ticket_id"], "status": ticket["status"]}
 
 
 @mcp.resource("policy://refunds")
