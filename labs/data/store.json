@@ -1,0 +1,17 @@
+{
+  "shop": "Trailhead Outfitters",
+  "customers": [
+    {"id": "C-001", "name": "Ada Lovelace", "email": "ada@example.com"},
+    {"id": "C-002", "name": "Bilal Haddad", "email": "bilal@example.com"},
+    {"id": "C-003", "name": "Chloé Martin", "email": "chloe@example.com"}
+  ],
+  "orders": [
+    {"id": "ORD-1001", "customer_id": "C-001", "status": "delivered", "total": 89.90, "items": ["Trail running shoes"]},
+    {"id": "ORD-1002", "customer_id": "C-001", "status": "shipped", "total": 45.00, "items": ["Headlamp"]},
+    {"id": "ORD-1003", "customer_id": "C-002", "status": "delivered", "total": 640.00, "items": ["Ultralight tent"]},
+    {"id": "ORD-1004", "customer_id": "C-003", "status": "refunded", "total": 120.00, "items": ["Rain jacket"]},
+    {"id": "ORD-1005", "customer_id": "C-002", "status": "delivered", "total": 15.00, "items": ["Water bottle"]}
+  ],
+  "refunds": [],
+  "escalations": []
+}

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Secrets and personal settings
+.env
+.env.*
+CLAUDE.local.md
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
